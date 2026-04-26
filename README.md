@@ -58,7 +58,10 @@
 
 ```bash
 # Install CLI globally
-npm install -g max-cli
+npm install -g @llaa33219/max-cli
+
+# Verify installation
+max --version
 ```
 
 > Requires [Node.js](https://nodejs.org) 18+

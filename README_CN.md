@@ -58,7 +58,10 @@
 
 ```bash
 # 全局安装 CLI
-npm install -g max-cli
+npm install -g @llaa33219/max-cli
+
+# 验证安装
+max --version
 ```
 
 > 需要 [Node.js](https://nodejs.org) 18+

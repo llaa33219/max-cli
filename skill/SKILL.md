@@ -11,7 +11,7 @@ Use `max` to generate text, images, video, speech, music via 40+ AI providers.
 
 ```bash
 # Install
-npm install -g max-cli
+npm install -g @llaa33219/max-cli
 
 # Auth for any provider
 max auth login --provider openai --api-key sk-xxxxx
