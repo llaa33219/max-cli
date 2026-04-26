@@ -1,7 +1,7 @@
 {
-  "name": "max-cli",
+  "name": "@llaa33219/max-cli",
   "version": "2.0.0",
-  "description": "Multi-provider AI CLI for OpenAI, Anthropic, MiniMax, and more",
+  "description": "Universal AI CLI — 40+ Providers, One Command. Based on mmx-cli by MiniMax.",
   "type": "module",
   "engines": {
     "node": ">=18"
@@ -10,7 +10,32 @@
     "max": "dist/max.mjs"
   },
   "files": [
-    "dist/max.mjs"
+    "dist/max.mjs",
+    "README.md",
+    "README_CN.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/llaa33219/max-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/llaa33219/max-cli/issues"
+  },
+  "homepage": "https://github.com/llaa33219/max-cli#readme",
+  "keywords": [
+    "ai",
+    "cli",
+    "openai",
+    "anthropic",
+    "minimax",
+    "llm",
+    "chat",
+    "text-generation",
+    "image-generation",
+    "speech",
+    "tts",
+    "multi-provider"
   ],
   "scripts": {
     "dev": "bun run src/main.ts",
