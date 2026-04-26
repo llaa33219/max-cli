@@ -57,7 +57,10 @@
 ## 安装
 
 ```bash
-# 全局安装 CLI
+# AI Agent 使用（OpenClaw、Cursor、Claude Code 等）：添加 Skill 到你的 Agent
+npx skills add @llaa33219/max-cli -y -g
+
+# 或全局安装 CLI 在终端中使用
 npm install -g @llaa33219/max-cli
 
 # 验证安装

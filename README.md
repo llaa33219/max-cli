@@ -57,7 +57,10 @@
 ## Install
 
 ```bash
-# Install CLI globally
+# For AI agents (OpenClaw, Cursor, Claude Code, etc.): add skill to your agent
+npx skills add @llaa33219/max-cli -y -g
+
+# Or install CLI globally for terminal use
 npm install -g @llaa33219/max-cli
 
 # Verify installation
