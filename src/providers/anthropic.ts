@@ -73,6 +73,11 @@ export const anthropicProvider: Provider = {
     throw new CLIError(`${capability} not supported for Anthropic`, ExitCode.USAGE);
   },
 
+  getDefaultModel(capability: Capability): string | undefined {
+    if (capability === 'chat') return 'claude-sonnet-4-6';
+    return undefined;
+  },
+
   translateRequest(req: ChatRequest, capability: 'chat'): unknown {
     const { system, messages } = extractSystemPrompt(req.messages);
     const body: AnthropicRequest = {

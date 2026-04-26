@@ -98,6 +98,17 @@ export const minimaxProvider: Provider = {
     }
   },
 
+  getDefaultModel(capability: Capability): string | undefined {
+    const defaults: Record<string, string> = {
+      chat: 'MiniMax-M2.7',
+      image: 'image-01',
+      speech: 'speech-2.8-hd',
+      video: 'MiniMax-Hailuo-2.3',
+      music: 'music-2.6',
+    };
+    return defaults[capability];
+  },
+
   translateRequest(req: ChatRequest | ImageRequest | SpeechRequest, capability: Capability): unknown {
     if (capability === 'chat') {
       const chatReq = req as ChatRequest;

@@ -1,38 +1,35 @@
 import { defineCommand } from '../../command';
 import { CLIError } from '../../errors/base';
 import { ExitCode } from '../../errors/codes';
-import { request, requestJson } from '../../client/http';
-import { speechEndpoint } from '../../client/endpoints';
-import { parseSSE } from '../../client/stream';
+import { request } from '../../client/http';
 import { detectOutputFormat, formatOutput } from '../../output/formatter';
-import { saveAudioOutput } from '../../output/audio';
 import { writeFileSync } from 'fs';
 import { readTextFromPathOrStdin } from '../../utils/fs';
 import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
-import type { SpeechRequest, SpeechResponse } from '../../types/api';
 
 export default defineCommand({
   name: 'speech synthesize',
   description: 'Synthesize text to speech',
-  usage: 'max speech synthesize --text <text> [flags]',
+  usage: 'max speech synthesize --provider <name> --text <text> [flags]',
   options: [
-    { flag: '--model <model>', description: 'Model ID' },
+    { flag: '--model <model>', description: 'Model ID (provider-specific)' },
     { flag: '--text <text>', description: 'Text to synthesize' },
     { flag: '--text-file <path>', description: 'Read text from file (use - for stdin)' },
-    { flag: '--voice <id>', description: 'Voice ID' },
-    { flag: '--speed <n>', description: 'Speech speed multiplier', type: 'number' },
+    { flag: '--voice <id>', description: 'Voice ID (provider-specific)' },
+    { flag: '--speed <n>', description: 'Speech speed multiplier (0.25-4.0)', type: 'number' },
     { flag: '--format <fmt>', description: 'Audio format (default: mp3)' },
     { flag: '--out <path>', description: 'Save audio to file' },
-    { flag: '--stream', description: 'Stream raw audio to stdout' },
   ],
   examples: [
-    'max speech synthesize --provider minimax --text "Hello, world!" --out hello.mp3',
     'max speech synthesize --provider openai --text "Hello!" --out hello.mp3',
+    'max speech synthesize --provider minimax --text "Hello!" --out hello.mp3',
+    'max speech synthesize --provider ttsai --text "Hello!" --out hello.mp3',
   ],
   async run(config: Config, flags: GlobalFlags) {
-    getProviderForCapability(config.activeProvider, 'speech');
+    const provider = getProviderForCapability(config.activeProvider, 'speech');
+
     let text = (flags.text ?? (flags._positional as string[]|undefined)?.[0]) as string | undefined;
 
     if (flags.textFile) {
@@ -43,122 +40,90 @@ export default defineCommand({
       throw new CLIError(
         '--text or --text-file is required.',
         ExitCode.USAGE,
-        'mmx speech synthesize --text "Hello" --out hello.mp3',
+        'max speech synthesize --text "Hello" --out hello.mp3',
       );
     }
 
     const model = (flags.model as string)
-      || config.defaultSpeechModel
-      || 'speech-2.8-hd';
-    const voice = (flags.voice as string) || 'English_expressive_narrator';
-    const ts = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
-    const ext = (flags.format as string) || 'mp3';
-    const outPath = (flags.out as string | undefined) ?? `speech_${ts}.${ext}`;
-    const outFormat = 'hex';
-    const format = detectOutputFormat(config.output);
+      || provider.getDefaultModel('speech')
+      || '';
+    const voice = (flags.voice as string) || 'alloy';
+    const speed = (flags.speed as number) ?? 1.0;
+    const format = (flags.format as string) || 'mp3';
 
-    const body: SpeechRequest = {
+    if (!model) {
+      throw new CLIError(
+        'No model specified. Use --model or configure default_speech_model.',
+        ExitCode.USAGE,
+      );
+    }
+
+    const ts = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+    const outPath = (flags.out as string | undefined) ?? `speech_${ts}.${format}`;
+
+    const canonicalReq = {
       model,
-      text,
-      voice_setting: {
-        voice_id: voice,
-        speed: (flags.speed as number) ?? undefined,
-        vol: (flags.volume as number) ?? undefined,
-        pitch: (flags.pitch as number) ?? undefined,
-      },
-      audio_setting: {
-        format: (flags.format as string) || 'mp3',
-        sample_rate: (flags.sampleRate as number) ?? 32000,
-        bitrate: (flags.bitrate as number) ?? 128000,
-        channel: (flags.channels as number) ?? 1,
-      },
-      output_format: outFormat,
-      stream: flags.stream === true,
+      input: text,
+      voice,
+      response_format: format,
+      speed,
     };
 
-    if (flags.language) body.language_boost = flags.language as string;
-    if (flags.subtitles) body.subtitle_enable = true;  // Correct API parameter name
-
-    if (flags.pronunciation) {
-      body.pronunciation_dict = (flags.pronunciation as string[]).map(p => {
-        const [from, to] = p.split('/');
-        return { tone: to || from!, text: from! };
-      });
-    }
-
     if (config.dryRun) {
-      console.log(formatOutput({ request: body }, format));
+      const outputFormat = detectOutputFormat(config.output);
+      console.log(formatOutput({ request: canonicalReq }, outputFormat));
       return;
     }
 
-    const url = speechEndpoint(config.baseUrl);
+    const url = provider.getEndpoint('speech', config.baseUrl);
+    const headers = provider.getAuthHeaders(config.apiKey || '');
+    const body = provider.translateRequest(canonicalReq as never, 'speech');
 
-    if (flags.stream) {
-      const res = await request(config, { url, method: 'POST', body, stream: true });
-      for await (const event of parseSSE(res)) {
-        if (!event.data || event.data === '[DONE]') break;
-        const parsed = JSON.parse(event.data);
-        const audioHex = parsed?.data?.audio;
-        if (audioHex) {
-          process.stdout.write(Buffer.from(audioHex, 'hex'));
-        }
-      }
-      return;
+    if (!config.quiet) {
+      process.stderr.write(`[Provider: ${provider.name}] [Model: ${model}]\n`);
     }
 
-    const response = await requestJson<SpeechResponse>(config, {
+    const res = await request(config, {
       url,
       method: 'POST',
       body,
+      headers,
+      noAuth: true,
     });
 
-    if (!config.quiet) process.stderr.write(`[Model: ${model}]\n`);
-    saveAudioOutput(response, outPath, format, config.quiet);
+    const contentType = res.headers.get('content-type') || '';
 
-    // Download and save subtitle file when --subtitles is requested
-    if (flags.subtitles && response.data.subtitle_file) {
-      try {
-        // Download the subtitle JSON file from the URL
-        const subtitleRes = await fetch(response.data.subtitle_file);
-        if (!subtitleRes.ok) {
-          throw new CLIError(`Failed to download subtitle file: ${subtitleRes.status}`, ExitCode.GENERAL);
-        }
-        // API returns a flat array, not { subtitles: [...] }
-        const subtitleArray = await subtitleRes.json() as Array<{ text: string; time_begin: number; time_end: number }>;
-        
-        if (subtitleArray?.length) {
-          // Convert to SRT format (API returns time in milliseconds)
-          const subtitlePath = outPath.replace(/\.[^.]+$/, '') + '.srt';
-          const srtContent = subtitleArray
-            .map((s, i) => {
-              // API already returns milliseconds, use directly
-              const fmt = (ms: number) => {
-                const h = String(Math.floor(ms / 3600000)).padStart(2, '0');
-                const m = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
-                const sec = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
-                const mil = String(Math.round(ms % 1000)).padStart(3, '0');
-                return `${h}:${m}:${sec},${mil}`;
-              };
-              return `${i + 1}\n${fmt(s.time_begin)} --> ${fmt(s.time_end)}\n${s.text}`;
-            })
-            .join('\n\n');
-          writeFileSync(subtitlePath, srtContent, 'utf-8');
-          if (!config.quiet) {
-            console.log(formatOutput({ subtitles: subtitlePath }, format));
-          } else {
-            console.log(subtitlePath);
-          }
-        }
-      } catch (err) {
-        // Non-fatal: log warning but don't fail the whole synthesis
-        if (!config.quiet) {
-          process.stderr.write(`Warning: failed to download subtitles: ${(err as Error).message}\n`);
-        }
-      }
-    } else if (flags.subtitles && !response.data.subtitle_file) {
-      // Warn if --subtitles was requested but API didn't return subtitle_file
+    if (contentType.includes('audio') || contentType.includes('octet-stream')) {
+      const buffer = Buffer.from(await res.arrayBuffer());
+      writeFileSync(outPath, buffer);
       if (!config.quiet) {
-        process.stderr.write(`Warning: subtitles requested but not returned by API\n`);
+        process.stderr.write(`Saved: ${outPath}\n`);
+      }
+      console.log(outPath);
+    } else {
+      const data = await res.json() as Record<string, unknown>;
+
+      if (data.data && typeof data.data === 'object') {
+        const audioData = data.data as Record<string, unknown>;
+        if (typeof audioData.audio === 'string') {
+          const buffer = Buffer.from(audioData.audio, 'hex');
+          writeFileSync(outPath, buffer);
+          if (!config.quiet) {
+            process.stderr.write(`Saved: ${outPath}\n`);
+          }
+          console.log(outPath);
+        } else if (typeof audioData.audio_url === 'string') {
+          const audioRes = await fetch(audioData.audio_url);
+          const buffer = Buffer.from(await audioRes.arrayBuffer());
+          writeFileSync(outPath, buffer);
+          if (!config.quiet) {
+            process.stderr.write(`Saved: ${outPath}\n`);
+          }
+          console.log(outPath);
+        }
+      } else {
+        const outputFormat = detectOutputFormat(config.output);
+        console.log(formatOutput(data, outputFormat));
       }
     }
   },

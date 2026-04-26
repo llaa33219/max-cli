@@ -1,6 +1,6 @@
 {
   "name": "@llaa33219/max-cli",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Universal AI CLI — 40+ Providers, One Command. Based on mmx-cli by MiniMax.",
   "type": "module",
   "engines": {

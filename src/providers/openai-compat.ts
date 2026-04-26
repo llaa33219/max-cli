@@ -60,6 +60,10 @@ export function createOpenAICompatibleProvider(config: {
       }
     },
 
+    getDefaultModel(capability: Capability): string | undefined {
+      return config.defaultModels?.[capability as keyof typeof config.defaultModels];
+    },
+
     translateRequest(req: ChatRequest | ImageRequest | SpeechRequest, capability: Capability): unknown {
       if (capability === 'chat') {
         const chatReq = req as ChatRequest;

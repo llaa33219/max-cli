@@ -19,6 +19,8 @@ export interface Provider {
 
   getEndpoint(capability: Capability, baseUrl: string): string;
 
+  getDefaultModel(capability: Capability): string | undefined;
+
   translateRequest(req: ChatRequest | ImageRequest | SpeechRequest, capability: Capability): unknown;
 
   translateResponse(data: unknown, capability: Capability): ChatResponse | ImageResponse;

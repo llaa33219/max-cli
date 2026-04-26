@@ -36,11 +36,11 @@ describe('speech synthesize command', () => {
     ).rejects.toThrow('--text or --text-file is required');
   });
 
-  it('shows dry run output', async () => {
+  it('shows dry run output with canonical format', async () => {
     const config = {
       apiKey: 'test-key',
-      activeProvider: 'minimax',
-      baseUrl: 'https://api.mmx.io',
+      activeProvider: 'openai',
+      baseUrl: 'https://api.openai.com',
       output: 'json' as const,
       timeout: 10,
       verbose: false,
@@ -70,21 +70,20 @@ describe('speech synthesize command', () => {
       });
 
       const parsed = JSON.parse(output);
-      expect(parsed.request.text).toBe('Hello');
-      expect(parsed.request.model).toBe('speech-2.8-hd');
+      expect(parsed.request.input).toBe('Hello');
+      expect(parsed.request.voice).toBe('alloy');
     } finally {
       console.log = originalLog;
     }
   });
 
-  it('uses defaultSpeechModel when --model flag is not provided', async () => {
+  it('uses provider default model when --model flag is not provided', async () => {
     const config = {
       apiKey: 'test-key',
-      activeProvider: 'minimax',
-      baseUrl: 'https://api.mmx.io',
+      activeProvider: 'openai',
+      baseUrl: 'https://api.openai.com',
       output: 'json' as const,
       timeout: 10,
-      defaultSpeechModel: 'speech-hd',
       verbose: false,
       quiet: false,
       noColor: true,
@@ -112,20 +111,19 @@ describe('speech synthesize command', () => {
       });
 
       const parsed = JSON.parse(output);
-      expect(parsed.request.model).toBe('speech-hd');
+      expect(parsed.request.model).toBe('gpt-4o-mini-tts');
     } finally {
       console.log = originalLog;
     }
   });
 
-  it('--model flag overrides defaultSpeechModel', async () => {
+  it('uses custom model when --model is provided', async () => {
     const config = {
       apiKey: 'test-key',
-      activeProvider: 'minimax',
-      baseUrl: 'https://api.mmx.io',
+      activeProvider: 'openai',
+      baseUrl: 'https://api.openai.com',
       output: 'json' as const,
       timeout: 10,
-      defaultSpeechModel: 'speech-hd',
       verbose: false,
       quiet: false,
       noColor: true,
@@ -141,8 +139,8 @@ describe('speech synthesize command', () => {
 
     try {
       await synthesizeCommand.execute(config, {
+        model: 'tts-1-hd',
         text: 'Hello',
-        model: 'speech-01-hd',
         quiet: false,
         verbose: false,
         noColor: true,
@@ -154,17 +152,17 @@ describe('speech synthesize command', () => {
       });
 
       const parsed = JSON.parse(output);
-      expect(parsed.request.model).toBe('speech-01-hd');
+      expect(parsed.request.model).toBe('tts-1-hd');
     } finally {
       console.log = originalLog;
     }
   });
 
-  it('--subtitles sets subtitle_enable in dry-run output', async () => {
+  it('supports speed parameter', async () => {
     const config = {
       apiKey: 'test-key',
-      activeProvider: 'minimax',
-      baseUrl: 'https://api.mmx.io',
+      activeProvider: 'openai',
+      baseUrl: 'https://api.openai.com',
       output: 'json' as const,
       timeout: 10,
       verbose: false,
@@ -183,7 +181,7 @@ describe('speech synthesize command', () => {
     try {
       await synthesizeCommand.execute(config, {
         text: 'Hello',
-        subtitles: true,
+        speed: 1.5,
         quiet: false,
         verbose: false,
         noColor: true,
@@ -195,9 +193,7 @@ describe('speech synthesize command', () => {
       });
 
       const parsed = JSON.parse(output);
-      expect(parsed.request.subtitle_enable).toBe(true);
-      // Verify the old incorrect parameter name is NOT used
-      expect(parsed.request.subtitle).toBeUndefined();
+      expect(parsed.request.speed).toBe(1.5);
     } finally {
       console.log = originalLog;
     }
