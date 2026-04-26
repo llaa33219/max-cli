@@ -14,7 +14,7 @@ describe('config set command', () => {
 
   it('requires key and value', async () => {
     const config = {
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -43,7 +43,7 @@ describe('config set command', () => {
 
   it('validates config key', async () => {
     const config = {
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -74,7 +74,7 @@ describe('config set command', () => {
 
   it('accepts default_text_model key', async () => {
     const config = {
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -106,7 +106,7 @@ describe('config set command', () => {
 
   it('accepts hyphen alias default-text-model', async () => {
     const config = {
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,

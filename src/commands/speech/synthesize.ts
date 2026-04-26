@@ -8,41 +8,31 @@ import { detectOutputFormat, formatOutput } from '../../output/formatter';
 import { saveAudioOutput } from '../../output/audio';
 import { writeFileSync } from 'fs';
 import { readTextFromPathOrStdin } from '../../utils/fs';
+import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 import type { SpeechRequest, SpeechResponse } from '../../types/api';
 
 export default defineCommand({
   name: 'speech synthesize',
-  description: 'Synchronous TTS, up to 10k chars (speech-2.8-hd / 2.6 / 02)',
-  apiDocs: '/docs/api-reference/speech-t2a-http',
-  usage: 'mmx speech synthesize --text <text> [--out <path>] [flags]',
+  description: 'Synthesize text to speech',
+  usage: 'max speech synthesize --text <text> [flags]',
   options: [
-    { flag: '--model <model>',           description: 'Model ID (default: speech-2.8-hd)' },
-    { flag: '--text <text>',             description: 'Text to synthesize' },
-    { flag: '--text-file <path>',        description: 'Read text from file (use - for stdin)' },
-    { flag: '--voice <id>',              description: 'Voice ID (default: English_expressive_narrator)' },
-    { flag: '--speed <n>',               description: 'Speech speed multiplier', type: 'number' },
-    { flag: '--volume <n>',              description: 'Volume level', type: 'number' },
-    { flag: '--pitch <n>',               description: 'Pitch adjustment', type: 'number' },
-    { flag: '--format <fmt>',            description: 'Audio format (default: mp3)' },
-    { flag: '--sample-rate <hz>',        description: 'Sample rate (default: 32000)', type: 'number' },
-    { flag: '--bitrate <bps>',           description: 'Bitrate (default: 128000)', type: 'number' },
-    { flag: '--channels <n>',            description: 'Audio channels (default: 1)', type: 'number' },
-    { flag: '--language <code>',         description: 'Language boost' },
-    { flag: '--subtitles',               description: 'Include subtitle timing data' },
-    { flag: '--pronunciation <from/to>', description: 'Custom pronunciation (repeatable)', type: 'array' },
-    { flag: '--out <path>',              description: 'Save audio to file (uses hex decoding)' },
-    { flag: '--stream',                  description: 'Stream raw audio to stdout' },
+    { flag: '--model <model>', description: 'Model ID' },
+    { flag: '--text <text>', description: 'Text to synthesize' },
+    { flag: '--text-file <path>', description: 'Read text from file (use - for stdin)' },
+    { flag: '--voice <id>', description: 'Voice ID' },
+    { flag: '--speed <n>', description: 'Speech speed multiplier', type: 'number' },
+    { flag: '--format <fmt>', description: 'Audio format (default: mp3)' },
+    { flag: '--out <path>', description: 'Save audio to file' },
+    { flag: '--stream', description: 'Stream raw audio to stdout' },
   ],
   examples: [
-    'mmx speech synthesize --text "Hello, world!"',
-    'mmx speech synthesize --text "Hello, world!" --out hello.mp3',
-    'mmx speech synthesize --text "Hello" --subtitles --out hello.mp3',
-    'echo "Breaking news." | mmx speech synthesize --text-file - --out news.mp3',
-    'mmx speech synthesize --text "Stream" --stream | mpv --no-terminal -',
+    'max speech synthesize --provider minimax --text "Hello, world!" --out hello.mp3',
+    'max speech synthesize --provider openai --text "Hello!" --out hello.mp3',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    getProviderForCapability(config.activeProvider, 'speech');
     let text = (flags.text ?? (flags._positional as string[]|undefined)?.[0]) as string | undefined;
 
     if (flags.textFile) {

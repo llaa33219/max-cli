@@ -6,6 +6,7 @@ import { videoGenerateEndpoint, videoTaskEndpoint, fileRetrieveEndpoint } from '
 import { poll } from '../../polling/poll';
 import { downloadFile, formatBytes } from '../../files/download';
 import { formatOutput, detectOutputFormat } from '../../output/formatter';
+import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 import type { VideoRequest, VideoResponse, VideoTaskResponse, FileRetrieveResponse } from '../../types/api';
@@ -21,32 +22,23 @@ import { promptText, failIfMissing } from '../../utils/prompt';
 
 export default defineCommand({
   name: 'video generate',
-  description: 'Generate a video\n  T2V:  Hailuo-2.3\n  I2V:  Hailuo-2.3 (default) / Hailuo-2.3-Fast (fast mode, requires --first-frame)\n  SEF:  Hailuo-02 (requires --first-frame and --last-frame)\n  S2V:  S2V-01 (requires --subject-image)',
-  apiDocs: '/docs/api-reference/video-generation',
-  usage: 'mmx video generate --prompt <text> [flags]',
+  description: 'Generate a video',
+  usage: 'max video generate --prompt <text> [flags]',
   options: [
-    { flag: '--model <model>', description: 'Model ID. T2V: MiniMax-Hailuo-2.3; I2V: MiniMax-Hailuo-2.3 (default) or MiniMax-Hailuo-2.3-Fast (fast, requires --first-frame). Auto-switched to Hailuo-02 with --last-frame, or S2V-01 with --subject-image.' },
+    { flag: '--model <model>', description: 'Model ID' },
     { flag: '--prompt <text>', description: 'Video description', required: true },
-    { flag: '--first-frame <path-or-url>', description: 'First frame image (local path or URL). Auto base64-encoded for local files.' },
-    { flag: '--last-frame <path-or-url>', description: 'Last frame image (local path or URL). Enables SEF (start-end frame) interpolation mode with Hailuo-02 model. Requires --first-frame.' },
-    { flag: '--subject-image <path-or-url>', description: 'Subject reference image for character consistency (local path or URL). Switches to S2V-01 model.' },
-    { flag: '--callback-url <url>', description: 'Webhook URL for completion notification' },
+    { flag: '--first-frame <path-or-url>', description: 'First frame image (local path or URL)' },
+    { flag: '--last-frame <path-or-url>', description: 'Last frame image (local path or URL)' },
     { flag: '--download <path>', description: 'Save video to file on completion' },
     { flag: '--no-wait', description: 'Return task ID immediately without waiting' },
-    { flag: '--async', description: 'Return task ID immediately (agent/CI mode, same as --no-wait but explicit)' },
-    { flag: '--poll-interval <seconds>', description: 'Polling interval when waiting (default: 5)', type: 'number' },
   ],
   examples: [
-    'mmx video generate --prompt "A man reads a book. Static shot."',
-    'mmx video generate --prompt "Ocean waves at sunset." --download sunset.mp4',
-    'mmx video generate --prompt "A robot painting." --async --quiet',
-    'mmx video generate --prompt "A robot painting." --no-wait --quiet',
-    '# SEF: first + last frame interpolation (uses Hailuo-02 model)',
-    'mmx video generate --prompt "Walk forward" --first-frame start.jpg --last-frame end.jpg',
-    '# Subject reference: character consistency (uses S2V-01 model)',
-    'mmx video generate --prompt "A detective walking" --subject-image character.jpg',
+    'max video generate --provider minimax --prompt "Ocean waves at sunset"',
+    'max video generate --provider minimax --prompt "A robot" --download video.mp4',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    getProviderForCapability(config.activeProvider, 'video');
+
     let prompt = flags.prompt as string | undefined;
 
     if (!prompt) {

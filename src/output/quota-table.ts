@@ -82,7 +82,7 @@ function boxRow(content: string, innerW: number, visLen: number, color: boolean)
 
 export function renderQuotaTable(models: QuotaModelRemain[], config: Config): void {
   const useColor = !config.noColor && process.stdout.isTTY === true;
-  const L = config.region === 'cn' ? LABELS_CN : LABELS_EN;
+  const L = LABELS_EN;
 
   const maxNameLen = models.length > 0 ? Math.max(...models.map(m => m.model_name.length)) : 16;
   const barVisLen = useColor ? BAR_WIDTH + 5 : BAR_WIDTH + 7;

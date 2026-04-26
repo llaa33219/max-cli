@@ -6,7 +6,7 @@ import type { Config } from '../../src/config/schema';
 function makeConfig(baseUrl: string): Config {
   return {
     apiKey: 'test-api-key',
-    region: 'global',
+    activeProvider: 'minimax',
     baseUrl,
     output: 'text',
     timeout: 10,

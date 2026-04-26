@@ -9,7 +9,7 @@ describe('video generate command', () => {
   it('requires prompt', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -39,7 +39,7 @@ describe('video generate command', () => {
   it('uses defaultVideoModel when --model flag is not provided', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,
@@ -80,7 +80,7 @@ describe('video generate command', () => {
   it('auto-switch (--lastFrame) overrides defaultVideoModel', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,
@@ -124,7 +124,7 @@ describe('video generate command', () => {
   it('--model flag overrides everything', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,
@@ -166,7 +166,7 @@ describe('video generate command', () => {
   it('rejects explicit MiniMax-Hailuo-2.3-Fast without --first-frame', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,

@@ -4,6 +4,7 @@ import { vlmEndpoint } from '../../client/endpoints';
 import { formatOutput, detectOutputFormat } from '../../output/formatter';
 import { CLIError } from '../../errors/base';
 import { ExitCode } from '../../errors/codes';
+import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 import { readFileSync, existsSync } from 'fs';
@@ -22,7 +23,7 @@ const MIME_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
 };
 
-const MAX_IMAGE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB limit
+const MAX_IMAGE_SIZE_BYTES = 50 * 1024 * 1024;
 
 async function toDataUri(image: string): Promise<string> {
   if (image.startsWith('data:')) return image;
@@ -67,6 +68,8 @@ export default defineCommand({
     'mmx vision describe --file-id file-123456789 --prompt "Extract the text"',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    getProviderForCapability(config.activeProvider, 'vision');
+
     let image = (flags.image ?? flags.file ?? flags.path ?? (flags._positional as string[]|undefined)?.[0]) as string | undefined;
     let fileId = flags.fileId as string | undefined;
     const prompt = (flags.prompt as string) || 'Describe the image.';

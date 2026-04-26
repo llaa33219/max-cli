@@ -2,71 +2,47 @@ import { scanCommandPath, parseFlags } from './args';
 import { registry } from './registry';
 import { GLOBAL_OPTIONS } from './command';
 import { handleError } from './errors/handler';
-import { loadConfig, readConfigFile } from './config/loader';
-import { detectRegion, saveDetectedRegion } from './config/detect-region';
-import { REGIONS, type Region } from './config/schema';
-import { checkForUpdate, getPendingUpdateNotification } from './update/checker';
-import { loadCredentials } from './auth/credentials';
-import { ensureApiKey } from './auth/setup';
+import { loadConfig } from './config/loader';
 
-const CLI_VERSION = process.env.CLI_VERSION ?? '1.0.4';
+const CLI_VERSION = process.env.CLI_VERSION ?? '2.0.0';
 
-// Handle Ctrl+C gracefully
 process.on('SIGINT', () => {
   process.stderr.write('\nInterrupted. Exiting.\n');
   process.exit(130);
 });
 
-// Handle stdout EPIPE gracefully (e.g., piped to `mpv` that exits early)
 process.stdout.on('error', (e: NodeJS.ErrnoException) => {
   if (e.code === 'EPIPE') process.exit(0);
   else throw e;
 });
 
-// Commands that manage their own auth or need no key
-const NO_AUTH_SETUP = [
+const NO_AUTH_COMMANDS = [
   ['auth', 'login'],
   ['auth', 'logout'],
   ['config', 'show'],
   ['config', 'set'],
   ['config', 'export-schema'],
   ['update'],
+  ['help'],
 ];
 
 async function main() {
   const argv = process.argv.slice(2);
 
   if (argv.includes('--version') || argv.includes('-v')) {
-    console.log(`mmx ${CLI_VERSION}`);
+    console.log(`max ${CLI_VERSION}`);
     process.exit(0);
   }
 
   const commandPath = scanCommandPath(argv, GLOBAL_OPTIONS);
 
   if (argv.includes('--help') || argv.includes('-h')) {
-    const ri = argv.indexOf('--region');
-    const region = ((ri >= 0 && argv[ri + 1]) || process.env.MINIMAX_REGION || readConfigFile().region || 'global') as Region;
-    registry.printHelp(commandPath, process.stderr, region);
+    registry.printHelp(commandPath, process.stderr);
     process.exit(0);
   }
 
-  // No command: help + quota (if logged in) or login guide
   if (commandPath.length === 0) {
     registry.printHelp([], process.stderr);
-
-    const { command: quotaCmd } = registry.resolve(['quota', 'show']);
-    const flags = parseFlags(argv, [...GLOBAL_OPTIONS, ...(quotaCmd.options ?? [])]);
-    const config = loadConfig(flags);
-
-    const hasKey = !!(config.apiKey || config.fileApiKey);
-    const hasOAuth = !!(await loadCredentials());
-
-    if (hasKey || hasOAuth) {
-      await quotaCmd.execute(config, flags);
-    } else {
-      process.stderr.write('  Not logged in.\n');
-      process.stderr.write('  mmx auth login --api-key sk-xxxxx\n\n');
-    }
     process.exit(0);
   }
 
@@ -77,34 +53,18 @@ async function main() {
 
   const config = loadConfig(flags);
 
-  const needsAuthSetup = !NO_AUTH_SETUP.some(
+  const needsAuth = !NO_AUTH_COMMANDS.some(
     (cmd) => cmd.every((c, i) => commandPath[i] === c),
   );
-  if (needsAuthSetup) {
-    await ensureApiKey(config);
-  }
 
-  if (config.needsRegionDetection) {
-    const apiKey = config.apiKey || config.fileApiKey;
-    if (apiKey) {
-      const detected = await detectRegion(apiKey);
-      config.region = detected;
-      config.baseUrl = REGIONS[detected];
-      config.needsRegionDetection = false;
-      await saveDetectedRegion(detected);
-    }
+  if (needsAuth && !config.apiKey) {
+    process.stderr.write('No API key configured.\n');
+    process.stderr.write('  max auth login --provider <name> --api-key <key>\n');
+    process.stderr.write('  max config set --key providers.<name>.api_key --value <key>\n');
+    process.exit(1);
   }
-
-  const updateCheckPromise = checkForUpdate(CLI_VERSION).catch(() => {});
 
   await command.execute(config, flags);
-
-  await updateCheckPromise;
-  const newVersion = getPendingUpdateNotification();
-  if (newVersion && !config.quiet) {
-    process.stderr.write(`\n  Update available: ${newVersion}\n`);
-    process.stderr.write(`  npm update -g mmx-cli\n\n`);
-  }
 }
 
 main().catch(handleError);

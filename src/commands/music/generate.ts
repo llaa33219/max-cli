@@ -6,6 +6,7 @@ import { musicEndpoint } from '../../client/endpoints';
 import { formatOutput, detectOutputFormat } from '../../output/formatter';
 import { saveAudioOutput } from '../../output/audio';
 import { readTextFromPathOrStdin } from '../../utils/fs';
+import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 import type { MusicRequest, MusicResponse } from '../../types/api';
@@ -13,51 +14,43 @@ import { musicGenerateModel } from './models';
 
 export default defineCommand({
   name: 'music generate',
-  description: 'Generate a song (music-2.6 / music-2.6-free / music-2.5+ / music-2.5)',
-  apiDocs: '/docs/api-reference/music-generation',
-  usage: 'mmx music generate --prompt <text> (--lyrics <text> | --instrumental | --lyrics-optimizer) [--out <path>] [flags]',
+  description: 'Generate a song',
+  usage: 'max music generate --prompt <text> [flags]',
   options: [
-    { flag: '--prompt <text>', description: 'Music style description (e.g. "cinematic orchestral, building tension"). Max 2000 chars when combined with structured flags.' },
-    { flag: '--lyrics <text>', description: 'Song lyrics with structure tags (newline separated). Supported: [Intro], [Verse], [Pre Chorus], [Chorus], [Interlude], [Bridge], [Outro], [Post Chorus], [Transition], [Break], [Hook], [Build Up], [Inst], [Solo]. Tags must be clean — no descriptions inside brackets (they will be sung). Max 3500 chars.' },
-    { flag: '--lyrics-file <path>', description: 'Read lyrics from file (use - for stdin). Same tag rules as --lyrics.' },
-    { flag: '--lyrics-optimizer', description: 'Auto-generate lyrics from prompt (cannot be used with --lyrics or --instrumental)' },
-    { flag: '--instrumental', description: 'Generate instrumental music (no vocals). music-2.6/music-2.5+: native is_instrumental flag; music-2.5: lyrics workaround. Cannot be used with --lyrics.' },
-    { flag: '--vocals <text>', description: 'Vocal style, e.g. "warm male baritone", "bright female soprano", "duet with harmonies"' },
-    { flag: '--genre <text>', description: 'Music genre, e.g. folk, pop, jazz, electronic' },
-    { flag: '--mood <text>', description: 'Mood or emotion, e.g. warm, melancholic, uplifting' },
-    { flag: '--instruments <text>', description: 'Instruments to feature, e.g. "acoustic guitar, piano, strings"' },
-    { flag: '--tempo <text>', description: 'Tempo description, e.g. fast, slow, moderate' },
+    { flag: '--prompt <text>', description: 'Music style description' },
+    { flag: '--lyrics <text>', description: 'Song lyrics with structure tags' },
+    { flag: '--lyrics-file <path>', description: 'Read lyrics from file (use - for stdin)' },
+    { flag: '--lyrics-optimizer', description: 'Auto-generate lyrics from prompt' },
+    { flag: '--instrumental', description: 'Generate instrumental music (no vocals)' },
+    { flag: '--vocals <text>', description: 'Vocal style, e.g. "warm male baritone"' },
+    { flag: '--genre <text>', description: 'Music genre, e.g. folk, pop, jazz' },
+    { flag: '--mood <text>', description: 'Mood or emotion, e.g. warm, uplifting' },
+    { flag: '--instruments <text>', description: 'Instruments to feature' },
+    { flag: '--tempo <text>', description: 'Tempo description, e.g. fast, slow' },
     { flag: '--bpm <number>', description: 'Exact tempo in beats per minute', type: 'number' },
-    { flag: '--key <text>', description: 'Musical key, e.g. C major, A minor, G sharp' },
-    { flag: '--avoid <text>', description: 'Elements to avoid in the generated music' },
-    { flag: '--use-case <text>', description: 'Use case context, e.g. "background music for video", "theme song"' },
-    { flag: '--structure <text>', description: 'Song structure, e.g. "verse-chorus-verse-bridge-chorus"' },
-    { flag: '--references <text>', description: 'Reference tracks or artists, e.g. "similar to Ed Sheeran"' },
-    { flag: '--extra <text>', description: 'Additional fine-grained requirements not covered above' },
-    { flag: '--model <model>', description: 'Model: music-2.6 (recommended), music-2.6-free (default, unlimited), music-2.5+, or music-2.5.' },
-    { flag: '--output-format <fmt>', description: 'Return format: hex (default, saved to file) or url (24h expiry, download promptly). When --stream, only hex.' },
-    { flag: '--aigc-watermark', description: 'Embed AI-generated content watermark in audio for content provenance' },
+    { flag: '--key <text>', description: 'Musical key, e.g. C major, A minor' },
+    { flag: '--avoid <text>', description: 'Elements to avoid' },
+    { flag: '--use-case <text>', description: 'Use case context' },
+    { flag: '--structure <text>', description: 'Song structure' },
+    { flag: '--references <text>', description: 'Reference tracks or artists' },
+    { flag: '--extra <text>', description: 'Additional requirements' },
+    { flag: '--model <model>', description: 'Model: music-2.6, music-2.6-free, music-2.5+, or music-2.5' },
+    { flag: '--output-format <fmt>', description: 'Return format: hex (default) or url' },
+    { flag: '--aigc-watermark', description: 'Embed AI watermark' },
     { flag: '--format <fmt>', description: 'Audio format (default: mp3)' },
     { flag: '--sample-rate <hz>', description: 'Sample rate (default: 44100)', type: 'number' },
-    { flag: '--bitrate <bps>',    description: 'Bitrate (default: 256000)', type: 'number' },
+    { flag: '--bitrate <bps>', description: 'Bitrate (default: 256000)', type: 'number' },
     { flag: '--stream', description: 'Stream raw audio to stdout' },
-    { flag: '--out <path>', description: 'Save audio to file (uses hex decoding)' },
+    { flag: '--out <path>', description: 'Save audio to file' },
   ],
   examples: [
-    'mmx music generate --prompt "Upbeat pop" --lyrics "La la la..." --out summer.mp3',
-    'mmx music generate --prompt "Indie folk, melancholic" --lyrics-file song.txt --out my_song.mp3',
-    '# Auto-generate lyrics from prompt:',
-    'mmx music generate --prompt "Upbeat pop about summer" --lyrics-optimizer --out summer.mp3',
-    '# Instrumental:',
-    'mmx music generate --prompt "Cinematic orchestral, building tension" --instrumental --out bgm.mp3',
-    '# URL output (24h expiry — download promptly):',
-    'mmx music generate --prompt "Upbeat pop" --lyrics "La la la..." --output-format url',
-    '# Instrumental with music-2.5+:',
-    'mmx music generate --prompt "Cinematic orchestral" --model "music-2.5+" --instrumental --out bgm.mp3',
-    '# Detailed prompt with vocal characteristics:',
-    'mmx music generate --prompt "Warm morning folk" --vocals "male and female duet, harmonies in chorus" --instruments "acoustic guitar, piano" --bpm 95 --lyrics-file song.txt --out duet.mp3',
+    'max music generate --provider minimax --prompt "Upbeat pop" --lyrics "La la la" --out song.mp3',
+    'max music generate --provider minimax --prompt "Indie folk" --vocals "warm male" --genre "folk" --mood "warm" --instruments "guitar, piano" --bpm 95 --avoid "electronic" --lyrics "[verse] text" --out song.mp3',
+    'max music generate --provider minimax --prompt "Cinematic orchestral" --instrumental --out bgm.mp3',
+    'max music generate --provider minimax --prompt "Upbeat pop" --lyrics-optimizer --out auto.mp3',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    getProviderForCapability(config.activeProvider, 'music');
     let prompt = flags.prompt as string | undefined;
     let lyrics = flags.lyrics as string | undefined;
     const isInstrumental = flags.instrumental === true;

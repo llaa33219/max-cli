@@ -17,7 +17,7 @@ describe('video task get command', () => {
   it('requires task-id', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -53,7 +53,7 @@ describe('video task get command', () => {
 
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: server.url,
       output: 'json' as const,
       timeout: 10,

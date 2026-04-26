@@ -22,7 +22,7 @@ describe('text chat command', () => {
 
     const config: Config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: server.url,
       output: 'json',
       timeout: 10,
@@ -65,7 +65,7 @@ describe('text chat command', () => {
 
     const config: Config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json',
       timeout: 10,
@@ -103,16 +103,16 @@ describe('text chat command', () => {
     }
   });
 
-  it('uses defaultTextModel when --model flag is not provided', async () => {
+  it('uses defaultChatModel when --model flag is not provided', async () => {
     const { default: chatCommand } = await import('../../../src/commands/text/chat');
 
     const config: Config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json',
       timeout: 10,
-      defaultTextModel: 'MiniMax-M2.7-highspeed',
+      defaultChatModel: 'MiniMax-M2.7-highspeed',
       verbose: false,
       quiet: false,
       noColor: true,
@@ -146,16 +146,16 @@ describe('text chat command', () => {
     }
   });
 
-  it('--model flag overrides defaultTextModel', async () => {
+  it('--model flag overrides defaultChatModel', async () => {
     const { default: chatCommand } = await import('../../../src/commands/text/chat');
 
     const config: Config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json',
       timeout: 10,
-      defaultTextModel: 'MiniMax-M2.7-highspeed',
+      defaultChatModel: 'MiniMax-M2.7-highspeed',
       verbose: false,
       quiet: false,
       noColor: true,

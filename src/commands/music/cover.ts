@@ -6,6 +6,7 @@ import { request, requestJson } from '../../client/http';
 import { musicEndpoint } from '../../client/endpoints';
 import { formatOutput, detectOutputFormat } from '../../output/formatter';
 import { saveAudioOutput } from '../../output/audio';
+import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 import type { MusicRequest, MusicResponse } from '../../types/api';
@@ -13,9 +14,8 @@ import { musicCoverModel } from './models';
 
 export default defineCommand({
   name: 'music cover',
-  description: 'Generate a cover version of a song based on reference audio (music-cover / music-cover-free)',
-  apiDocs: '/docs/api-reference/music-generation',
-  usage: 'mmx music cover --prompt <text> (--audio <url> | --audio-file <path>) [--lyrics <text>] [--out <path>] [flags]',
+  description: 'Generate a cover version of a song',
+  usage: 'max music cover --prompt <text> --audio <url> [flags]',
   options: [
     { flag: '--model <model>', description: 'Model: music-cover (Token Plan), music-cover-free (Pay-as-you-go, default). Override only if needed.' },
     { flag: '--prompt <text>', description: 'Target cover style, e.g. "Indie folk, acoustic guitar, warm male vocal"' },
@@ -37,6 +37,8 @@ export default defineCommand({
     'mmx music cover --prompt "Pop, upbeat" --audio https://example.com/ref.mp3 --seed 42 --out reproducible.mp3',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    getProviderForCapability(config.activeProvider, 'music');
+
     const prompt = flags.prompt as string | undefined;
     const audioUrl = flags.audio as string | undefined;
     const audioFile = flags.audioFile as string | undefined;

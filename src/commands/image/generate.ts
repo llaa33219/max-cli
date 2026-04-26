@@ -5,6 +5,7 @@ import { requestJson } from '../../client/http';
 import { imageEndpoint } from '../../client/endpoints';
 import { downloadFile } from '../../files/download';
 import { formatOutput, detectOutputFormat } from '../../output/formatter';
+import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 import type { ImageRequest, ImageResponse } from '../../types/api';
@@ -20,34 +21,23 @@ import { promptText, failIfMissing } from '../../utils/prompt';
 
 export default defineCommand({
   name: 'image generate',
-  description: 'Generate images (image-01 / image-01-live)',
-  apiDocs: '/docs/api-reference/image-generation-t2i',
-  usage: 'mmx image generate --prompt <text> [flags]',
+  description: 'Generate images',
+  usage: 'max image generate --prompt <text> [flags]',
   options: [
     { flag: '--prompt <text>', description: 'Image description', required: true },
-    { flag: '--aspect-ratio <ratio>', description: 'Aspect ratio (e.g. 16:9, 1:1). Ignored if --width and --height are both specified.' },
+    { flag: '--aspect-ratio <ratio>', description: 'Aspect ratio (e.g. 16:9, 1:1)' },
     { flag: '--n <count>', description: 'Number of images to generate (default: 1)', type: 'number' },
-    { flag: '--seed <n>', description: 'Random seed for reproducible generation (same seed + prompt = identical output)', type: 'number' },
-    { flag: '--width <px>', description: 'Custom width in pixels. Range [512, 2048], must be multiple of 8. Only effective for image-01 model. Overrides --aspect-ratio if set.', type: 'number' },
-    { flag: '--height <px>', description: 'Custom height in pixels. Range [512, 2048], must be multiple of 8. Only effective for image-01 model. Overrides --aspect-ratio if set.', type: 'number' },
-    { flag: '--prompt-optimizer', description: 'Automatically optimize the prompt before generation for better results.' },
-    { flag: '--aigc-watermark', description: 'Embed AI-generated content watermark in the output image.' },
-    { flag: '--subject-ref <params>', description: 'Subject reference for character consistency. Format: type=character,image=path-or-url' },
+    { flag: '--seed <n>', description: 'Random seed for reproducible generation', type: 'number' },
     { flag: '--out-dir <dir>', description: 'Download images to directory' },
     { flag: '--out-prefix <prefix>', description: 'Filename prefix (default: image)' },
   ],
   examples: [
-    'mmx image generate --prompt "A cat in a spacesuit on Mars" --aspect-ratio 16:9',
-    'mmx image generate --prompt "Logo design" --n 3 --out-dir ./generated/',
-    'mmx image generate --prompt "Mountain landscape" --quiet',
-    '# Reproducible output with seed',
-    'mmx image generate --prompt "A castle" --seed 42',
-    '# Custom dimensions (must be 512–2048, multiple of 8)',
-    'mmx image generate --prompt "Wide landscape" --width 1920 --height 1080',
-    '# Optimized prompt with watermark',
-    'mmx image generate --prompt "sunset" --prompt-optimizer --aigc-watermark',
+    'max image generate --provider minimax --prompt "A cat in a spacesuit"',
+    'max image generate --provider openai --prompt "A sunset over mountains"',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    getProviderForCapability(config.activeProvider, 'image');
+
     let prompt = (flags.prompt ?? (flags._positional as string[]|undefined)?.[0]) as string | undefined;
 
     if (!prompt) {

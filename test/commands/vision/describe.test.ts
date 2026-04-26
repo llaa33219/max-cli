@@ -9,7 +9,7 @@ describe('vision describe command', () => {
   it('requires either image or fileId', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -39,7 +39,7 @@ describe('vision describe command', () => {
   it('rejects both image and fileId', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,

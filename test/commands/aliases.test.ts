@@ -25,7 +25,7 @@ describe('text chat --prompt alias', () => {
 
     try {
       await chatCommand.execute(
-        { apiKey: 'k', region: 'global', baseUrl: 'https://x', output: 'json', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
+        { apiKey: 'k', activeProvider: 'minimax', baseUrl: 'https://x', output: 'json', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
         { prompt: ['Hello from prompt'], quiet: false, verbose: false, noColor: true, yes: false, dryRun: true, help: false, nonInteractive: true, async: false },
       );
       const parsed = JSON.parse(output);
@@ -46,7 +46,7 @@ describe('search --query alias', () => {
 
     try {
       await queryCommand.execute(
-        { apiKey: 'k', region: 'global', baseUrl: 'https://x', output: 'json', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
+        { apiKey: 'k', activeProvider: 'minimax', baseUrl: 'https://x', output: 'json', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
         { query: 'test search', quiet: false, verbose: false, noColor: true, yes: false, dryRun: true, help: false, nonInteractive: true, async: false },
       );
       const parsed = JSON.parse(output);
@@ -63,7 +63,7 @@ describe('config set positional args', () => {
 
     await expect(
       setCommand.execute(
-        { region: 'global', baseUrl: 'https://x', output: 'text', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
+        { activeProvider: 'minimax', baseUrl: 'https://x', output: 'text', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
         { _positional: ['output', 'json'], quiet: false, verbose: false, noColor: true, yes: false, dryRun: true, help: false, nonInteractive: true, async: false },
       ),
     ).resolves.toBeUndefined();
@@ -80,7 +80,7 @@ describe('vision describe --file alias', () => {
 
     try {
       await describeCommand.execute(
-        { apiKey: 'k', region: 'global', baseUrl: 'https://x', output: 'json', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
+        { apiKey: 'k', activeProvider: 'minimax', baseUrl: 'https://x', output: 'json', timeout: 10, verbose: false, quiet: false, noColor: true, yes: false, dryRun: true, nonInteractive: true, async: false },
         { file: 'photo.jpg', quiet: false, verbose: false, noColor: true, yes: false, dryRun: true, help: false, nonInteractive: true, async: false },
       );
       const parsed = JSON.parse(output);

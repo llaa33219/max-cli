@@ -7,7 +7,7 @@ const WHITE_ANSI = '\x1b[38;2;255;255;255m';
 
 function createConfig(): Config {
   return {
-    region: 'global',
+    activeProvider: 'minimax',
     baseUrl: 'https://api.minimax.io',
     output: 'text',
     timeout: 10_000,

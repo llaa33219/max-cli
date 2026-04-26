@@ -1,168 +1,218 @@
-<img src="https://file.cdn.minimax.io/public/MMX.png" alt="MiniMax" width="100%" />
+<img src="img.jpg" alt="MAX CLI" width="100%" />
 
 <p align="center">
-  <strong>The official CLI for the MiniMax AI Platform</strong><br>
-  Built for AI agents. Generate text, images, video, speech, and music — from any agent or terminal.
+  <strong>The Universal AI CLI — 40+ Providers, One Command</strong><br>
+  Generate text, images, video, speech, and music from OpenAI, Anthropic, MiniMax, and 40+ other providers.
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/mmx-cli"><img src="https://img.shields.io/npm/v/mmx-cli.svg" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/max-cli"><img src="https://img.shields.io/npm/v/max-cli.svg" alt="npm version" /></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg" alt="Node.js >= 18" /></a>
 </p>
 
 <p align="center">
-  <a href="README_CN.md">中文文档</a> · <a href="https://platform.minimax.io">Global Platform</a> · <a href="https://platform.minimaxi.com">CN Platform</a> · <a href="https://platform.minimax.io/docs/token-plan/minimax-cli">Example</a>
+  <a href="README_CN.md">中文文档</a>
 </p>
+
+> **About MAX CLI**: This project is based on [mmx-cli](https://github.com/MiniMax-AI/cli) by MiniMax. We loved the clean CLI interface and powerful features of mmx-cli, but wanted to use it with multiple AI providers beyond MiniMax. MAX CLI maintains the same command structure and format while adding support for 40+ providers including OpenAI, Anthropic, DeepSeek, and many more.
 
 ## Features
 
-- **Text** — Multi-turn chat, streaming, system prompts, JSON output
-- **Image** — Text-to-image with aspect ratio and batch controls
-- **Video** — Async video generation with progress tracking
-- **Speech** — TTS with 30+ voices, speed control, streaming playback
-- **Music** — Text-to-music with lyrics, instrumental mode, auto lyrics, and cover generation from reference audio
-- **Vision** — Image understanding and description
-- **Search** — Web search powered by MiniMax
-- **Dual Region** — Seamless Global (`api.minimax.io`) and CN (`api.minimaxi.com`) support
+- **Multi-Provider** — 40+ AI providers in one CLI (OpenAI, Anthropic, MiniMax, DeepSeek, etc.)
+- **Text Chat** — Multi-turn chat, streaming, system prompts, JSON output
+- **Image Generation** — DALL-E, FLUX, Grok Imagine, MiniMax Image, and more
+- **Video Generation** — MiniMax Hailuo, xAI Grok Video, Replicate, Together AI
+- **Speech (TTS)** — OpenAI TTS, MiniMax Speech, Mistral Voxtral, TTS.ai
+- **Music** — MiniMax Music (lyrics, instrumental, cover generation)
+- **Vision** — Image understanding via chat (OpenAI, Anthropic, MiniMax)
+- **Web Search** — MiniMax search integration
+- **Custom Providers** — Add any OpenAI-compatible endpoint
 
-<img src="https://file.cdn.minimax.io/public/MMX-CLI.png" alt="MiniMax" width="100%" />
+## Supported Providers (40+)
+
+| Provider | Chat | Image | Speech | Video | Music |
+|----------|------|-------|--------|-------|-------|
+| **MiniMax** | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **OpenAI** | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Anthropic** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **xAI (Grok)** | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **DeepSeek** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Moonshot (Kimi)** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Zhipu (GLM)** | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **Alibaba (Qwen)** | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **Tencent** | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **Mistral AI** | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Groq** | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Together AI** | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **OpenRouter** | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **Hugging Face** | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **Replicate** | ✅ | ✅ | ❌ | ✅ | ✅ |
+| **Cohere** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Perplexity** | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Cerebras** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Ollama** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **...20+ more** | ✅ | varies | varies | varies | varies |
 
 ## Install
 
 ```bash
-# For AI agents (OpenClaw, Cursor, Claude Code, etc.): add skill to your agent
-npx skills add MiniMax-AI/cli -y -g
-
-# Or install CLI globally for terminal use
-npm install -g mmx-cli
+# Install CLI globally
+npm install -g max-cli
 ```
 
 > Requires [Node.js](https://nodejs.org) 18+
 
-> **Requires a MiniMax Token Plan** — [Global](https://platform.minimax.io/subscribe/token-plan) · [CN](https://platform.minimaxi.com/subscribe/token-plan)
-
 ## Quick Start
 
 ```bash
-# Authenticate
-mmx auth login --api-key sk-xxxxx
+# Chat with any provider
+max text chat --provider openai --message "Hello!"
+max text chat --provider anthropic --model claude-sonnet-4-6 --message "Hello!"
+max text chat --provider deepseek --message "Hello!"
 
-# Start creating
-mmx text chat --message "What is MiniMax?"
-mmx image "A cat in a spacesuit"
-mmx speech synthesize --text "Hello!" --out hello.mp3
-mmx video generate --prompt "Ocean waves at sunset"
-mmx music generate --prompt "Upbeat pop" --lyrics "[verse] La da dee, sunny day"
-mmx search "MiniMax AI latest news"
-mmx vision photo.jpg
-mmx quota
+# Generate images
+max image generate --provider openai --prompt "A sunset"
+max image generate --provider xai --prompt "A cat"
+
+# Generate speech
+max speech synthesize --provider openai --text "Hello!" --out hello.mp3
+max speech synthesize --provider minimax --text "Hello!" --out hello.mp3
+
+# Generate video (MiniMax, xAI, Together AI)
+max video generate --provider minimax --prompt "Ocean waves"
+
+# Generate music (MiniMax only)
+max music generate --provider minimax --prompt "Upbeat pop" --lyrics "La la la"
 ```
 
 ## Commands
 
-### `mmx text`
+### `max text chat`
 
 ```bash
-mmx text chat --message "Write a poem"
-mmx text chat --model MiniMax-M2.7-highspeed --message "Hello" --stream
-mmx text chat --system "You are a coding assistant" --message "Fizzbuzz in Go"
-mmx text chat --message "user:Hi" --message "assistant:Hey!" --message "How are you?"
-cat messages.json | mmx text chat --messages-file - --output json
+max text chat --provider <name> --message <text>
+max text chat --provider openai --model gpt-5.4 --message "Hello" --stream
+max text chat --provider anthropic --system "You are helpful" --message "Write fizzbuzz"
+max text chat --provider deepseek --message "user:Hi" --message "assistant:Hey!" --message "How are you?"
 ```
 
-### `mmx image`
+### `max image generate`
 
 ```bash
-mmx image "A cat in a spacesuit"
-mmx image generate --prompt "A cat" --n 3 --aspect-ratio 16:9
-mmx image generate --prompt "Logo" --out-dir ./out/
+max image generate --provider openai --prompt "A cat in a spacesuit"
+max image generate --provider xai --prompt "A sunset" --n 3
+max image generate --provider minimax --prompt "Logo" --out-dir ./out/
 ```
 
-### `mmx video`
+### `max video generate`
 
 ```bash
-mmx video generate --prompt "Ocean waves at sunset" --download sunset.mp4
-mmx video generate --prompt "A robot painting" --async
-mmx video task get --task-id 123456
-mmx video download --file-id 176844028768320 --out video.mp4
+max video generate --provider minimax --prompt "Ocean waves" --download sunset.mp4
+max video generate --provider xai --prompt "A robot painting" --async
 ```
 
-### `mmx speech`
+### `max speech synthesize`
 
 ```bash
-mmx speech synthesize --text "Hello!" --out hello.mp3
-mmx speech synthesize --text "Stream me" --stream | mpv -
-mmx speech synthesize --text "Hi" --voice English_magnetic_voiced_man --speed 1.2
-echo "Breaking news" | mmx speech synthesize --text-file - --out news.mp3
-mmx speech voices
+max speech synthesize --provider openai --text "Hello!" --out hello.mp3
+max speech synthesize --provider minimax --text "Hello!" --voice English_expressive_narrator
+max speech synthesize --provider ttsai --model kokoro --text "Hello!" --out hello.mp3
 ```
 
-### `mmx music`
+### `max music generate`
 
 ```bash
-# Generate with lyrics
-mmx music generate --prompt "Upbeat pop" --lyrics "[verse] La da dee, sunny day" --out song.mp3
-# Auto-generate lyrics from prompt
-mmx music generate --prompt "Indie folk, melancholic, rainy night" --lyrics-optimizer --out song.mp3
-# Instrumental (no vocals)
-mmx music generate --prompt "Cinematic orchestral" --instrumental --out bgm.mp3
-# Cover — generate a cover version from a reference audio file
-mmx music cover --prompt "Jazz, piano, warm female vocal" --audio-file original.mp3 --out cover.mp3
-mmx music cover --prompt "Indie folk" --audio https://example.com/song.mp3 --out cover.mp3
+max music generate --provider minimax --prompt "Upbeat pop" --lyrics "[verse] La da dee"
+max music generate --provider minimax --prompt "Cinematic" --instrumental --out bgm.mp3
+max music cover --provider minimax --prompt "Jazz" --audio-file original.mp3 --out cover.mp3
 ```
 
-### `mmx vision`
+### `max auth`
 
 ```bash
-mmx vision photo.jpg
-mmx vision describe --image https://example.com/img.jpg --prompt "What breed?"
-mmx vision describe --file-id file-123
+max auth login --provider openai --api-key sk-xxxxx
+max auth login --provider anthropic --api-key sk-ant-xxxxx
+max auth status
+max auth logout
 ```
 
-### `mmx search`
+### `max config`
 
 ```bash
-mmx search "MiniMax AI"
-mmx search query --q "latest news" --output json
+max config show
+max config set --key active_provider --value openai
+max config set --key providers.openai.api_key --value sk-xxxxx
+max config set --key providers.minimax.default_chat_model --value MiniMax-M2.7
 ```
 
-### `mmx auth`
+## Provider-Specific Features
 
+### MiniMax (Full Suite)
+- Chat, Image, Video, Speech, Music, Search, Vision
+- Models: MiniMax-M2.7, image-01, MiniMax-Hailuo-2.3, music-2.6
+- Region support: `--base-url https://api.minimax.io` (global) or `https://api.minimaxi.com` (CN)
+
+### OpenAI
+- Chat, Image (DALL-E/GPT Image), Speech (TTS)
+- Models: gpt-5.4, gpt-image-2, gpt-4o-mini-tts
+
+### Anthropic
+- Chat only (Claude)
+- Models: claude-sonnet-4-6, claude-opus-4-7
+
+### xAI (Grok)
+- Chat, Image, Video, Speech
+- Models: grok-4.20, grok-imagine-image, grok-imagine-video
+
+### Chinese Providers
+- **DeepSeek**: deepseek-v4-pro
+- **Moonshot (Kimi)**: kimi-k2.6
+- **Zhipu (GLM)**: glm-5.1, cogview-4, cogvideox-3
+- **Alibaba (Qwen)**: qwen3.6-plus, wan2.6
+- **Xiaomi MiMo**: mimo-v2.5-pro, mimo-v2.5-tts
+
+### Custom Providers
 ```bash
-mmx auth login --api-key sk-xxxxx
-mmx auth login                    # OAuth browser flow
-mmx auth status
-mmx auth refresh
-mmx auth logout
+# Any OpenAI-compatible endpoint
+max text chat --base-url https://my-api.example.com/v1 --api-key <key> --model <model> --message "Hello"
 ```
 
-`mmx auth status` is the canonical way to verify active authentication.
-`~/.mmx/credentials.json` exists only for OAuth login. API-key login persists to
-`~/.mmx/config.json` (and `--api-key` can also be passed per command).
+## Global Flags
 
-### `mmx config` · `mmx quota`
+| Flag | Description |
+|------|-------------|
+| `--provider <name>` | AI provider (openai, anthropic, minimax, etc.) |
+| `--api-key <key>` | API key (overrides provider config) |
+| `--base-url <url>` | API base URL (overrides provider default) |
+| `--model <model>` | Model ID |
+| `--output <format>` | Output format: text, json |
+| `--quiet` | Suppress non-essential output |
+| `--verbose` | Print HTTP request/response details |
+| `--timeout <seconds>` | Request timeout (default: 300) |
+| `--stream` | Stream response tokens |
+| `--non-interactive` | Disable interactive prompts |
+| `--dry-run` | Show what would happen without executing |
 
-```bash
-mmx quota
-mmx config show
-mmx config set --key region --value cn
-mmx config set --key default-text-model --value MiniMax-M2.7-highspeed
-mmx config export-schema | jq .
+## Configuration
+
+Config stored in `~/.max/config.json`:
+
+```json
+{
+  "active_provider": "openai",
+  "providers": {
+    "openai": {
+      "api_key": "sk-xxxxx",
+      "default_chat_model": "gpt-5.4"
+    },
+    "minimax": {
+      "api_key": "sk-xxxxx",
+      "default_chat_model": "MiniMax-M2.7"
+    }
+  }
+}
 ```
-
-### `mmx update`
-
-```bash
-mmx update
-mmx update latest
-```
-
-## Thanks to
-
-<a href="https://github.com/MiniMax-AI/cli/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=MiniMax-AI/cli" />
-</a>
 
 ## License
 

@@ -9,7 +9,7 @@ describe('speech synthesize command', () => {
   it('requires text input', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -39,7 +39,7 @@ describe('speech synthesize command', () => {
   it('shows dry run output', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,
@@ -80,7 +80,7 @@ describe('speech synthesize command', () => {
   it('uses defaultSpeechModel when --model flag is not provided', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,
@@ -121,7 +121,7 @@ describe('speech synthesize command', () => {
   it('--model flag overrides defaultSpeechModel', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,
@@ -163,7 +163,7 @@ describe('speech synthesize command', () => {
   it('--subtitles sets subtitle_enable in dry-run output', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'json' as const,
       timeout: 10,

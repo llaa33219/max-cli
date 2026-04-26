@@ -1,45 +1,43 @@
 import type { Config } from '../config/schema';
 import { readConfigFile, writeConfigFile } from '../config/loader';
-import { promptText, promptConfirm } from '../utils/prompt';
+import { promptText } from '../utils/prompt';
 import { isInteractive } from '../utils/env';
-import { maskToken } from '../utils/token';
 import { CLIError } from '../errors/base';
 import { ExitCode } from '../errors/codes';
 
 export async function ensureApiKey(config: Config): Promise<void> {
-  if (config.apiKey || config.fileApiKey) return;
+  if (config.apiKey) return;
 
-  const envKey = process.env.MINIMAX_API_KEY;
-  let key: string | undefined;
-
+  const envKey = process.env[`${config.activeProvider.toUpperCase()}_API_KEY`];
   if (envKey) {
-    if (!isInteractive({ nonInteractive: config.nonInteractive })) {
-      key = envKey;
-    } else {
-      const use = await promptConfirm({
-        message: `Found MINIMAX_API_KEY in environment (${maskToken(envKey)}). Save it to config file?`,
-      });
-      if (use) key = envKey;
-    }
+    config.apiKey = envKey;
+    return;
   }
 
-  if (!key) {
-    if (!isInteractive({ nonInteractive: config.nonInteractive })) {
-      throw new CLIError(
-        'No API key found.',
-        ExitCode.AUTH,
-        'Set env var:    export MINIMAX_API_KEY=sk-xxxxx\nPass directly:  --api-key sk-xxxxx',
-      );
-    }
-    const input = await promptText({ message: 'Enter your MiniMax API key:' });
-    if (!input) throw new CLIError('API key is required.', ExitCode.AUTH);
-    key = input;
+  if (!isInteractive({ nonInteractive: config.nonInteractive })) {
+    throw new CLIError(
+      'No API key found.',
+      ExitCode.AUTH,
+      `Set env var:    export ${config.activeProvider.toUpperCase()}_API_KEY=<key>\nPass directly:  --api-key <key>`,
+    );
   }
 
-  const data = { ...(readConfigFile() as Record<string, unknown>), api_key: key };
-  await writeConfigFile(data);
-  config.fileApiKey = key;
+  const input = await promptText({ message: `Enter your ${config.activeProvider} API key:` });
+  if (!input) throw new CLIError('API key is required.', ExitCode.AUTH);
 
-  const path = config.configPath ?? '~/.mmx/config.json';
-  process.stderr.write(`API key saved to ${path}\n`);
+  const file = readConfigFile();
+  const providers = file.providers || {};
+  providers[config.activeProvider] = {
+    ...providers[config.activeProvider],
+    api_key: input,
+  };
+
+  await writeConfigFile({
+    ...file,
+    active_provider: config.activeProvider,
+    providers,
+  });
+
+  config.apiKey = input;
+  process.stderr.write(`API key saved for ${config.activeProvider}\n`);
 }

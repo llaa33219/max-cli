@@ -8,7 +8,7 @@ describe('auth refresh command', () => {
 
   it('errors when not using OAuth', async () => {
     const config = {
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,

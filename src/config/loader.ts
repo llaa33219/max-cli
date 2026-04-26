@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'fs';
-import { parseConfigFile, REGIONS, type Config, type ConfigFile, type Region } from './schema';
+import { parseConfigFile, type Config, type ConfigFile, type ProviderConfig } from './schema';
 import { ensureConfigDir, getConfigPath } from './paths';
 import { detectOutputFormat, type OutputFormat } from '../output/formatter';
+import { getProvider } from '../providers';
 import type { GlobalFlags } from '../types/flags';
 
 export function readConfigFile(): ConfigFile {
@@ -12,7 +13,7 @@ export function readConfigFile(): ConfigFile {
   } catch (err) {
     const e = err as Error;
     if (e instanceof SyntaxError || e.message.includes('JSON')) {
-      process.stderr.write(`Warning: config file is corrupted. Run 'mmx config set' to reset.\n`);
+      process.stderr.write(`Warning: config file is corrupted. Run 'max config set' to reset.\n`);
     }
     return {};
   }
@@ -26,55 +27,55 @@ export async function writeConfigFile(data: Record<string, unknown>): Promise<vo
   renameSync(tmp, path);
 }
 
+function getProviderEnvVars(providerId: string): { apiKey?: string; baseUrl?: string } {
+  const upper = providerId.toUpperCase();
+  return {
+    apiKey: process.env[`${upper}_API_KEY`],
+    baseUrl: process.env[`${upper}_BASE_URL`],
+  };
+}
+
 export function loadConfig(flags: GlobalFlags): Config {
   const file = readConfigFile();
 
-  const apiKey = flags.apiKey || undefined;
-  const fileApiKey = file.api_key;
+  const activeProvider = (flags.provider as string) || file.active_provider || 'minimax';
+  const providerConfig: ProviderConfig = file.providers?.[activeProvider] || {};
+  const envVars = getProviderEnvVars(activeProvider);
 
-  const explicitRegion = (flags.region as string) || process.env.MINIMAX_REGION || undefined;
-  const cachedRegion = file.region;
-  const region = (explicitRegion || cachedRegion || 'global') as Region;
+  const apiKey = flags.apiKey || envVars.apiKey || providerConfig.api_key;
 
-  const activeKey = apiKey || fileApiKey;
-  const needsRegionDetection = !explicitRegion
-    && (!cachedRegion || (activeKey !== undefined && activeKey !== file.api_key));
-
-  const baseUrl = flags.baseUrl
-    || process.env.MINIMAX_BASE_URL
-    || file.base_url
-    || REGIONS[region]
-    || REGIONS.global;
+  const provider = getProvider(activeProvider);
+  const defaultBaseUrl = provider.defaultBaseUrl;
+  const baseUrl = flags.baseUrl || envVars.baseUrl || providerConfig.base_url || defaultBaseUrl;
 
   const output: OutputFormat = detectOutputFormat(
-    flags.output || process.env.MINIMAX_OUTPUT || file.output,
+    flags.output || process.env.MAX_OUTPUT || file.output,
   );
 
-  const envTimeout = process.env.MINIMAX_TIMEOUT ? Number(process.env.MINIMAX_TIMEOUT) : undefined;
+  const envTimeout = process.env.MAX_TIMEOUT ? Number(process.env.MAX_TIMEOUT) : undefined;
   const validEnvTimeout = envTimeout !== undefined && Number.isFinite(envTimeout) && envTimeout > 0
     ? envTimeout : undefined;
   const timeout = flags.timeout ?? validEnvTimeout ?? file.timeout ?? 300;
 
   return {
+    activeProvider,
     apiKey,
-    fileApiKey,
-    fileRegion: file.region,
-    configPath: getConfigPath(),
-    region,
     baseUrl,
+    configPath: getConfigPath(),
     output,
     timeout,
-    defaultTextModel: file.default_text_model,
-    defaultSpeechModel: file.default_speech_model,
-    defaultVideoModel: file.default_video_model,
-    defaultMusicModel: file.default_music_model,
-    verbose: flags.verbose || process.env.MINIMAX_VERBOSE === '1',
+    defaultModel: providerConfig.default_model,
+    defaultChatModel: providerConfig.default_chat_model,
+    defaultImageModel: providerConfig.default_image_model,
+    defaultSpeechModel: providerConfig.default_speech_model,
+    defaultVideoModel: providerConfig.default_video_model,
+    defaultMusicModel: providerConfig.default_music_model,
+    verbose: flags.verbose || process.env.MAX_VERBOSE === '1',
     quiet: flags.quiet || false,
     noColor: flags.noColor || process.env.NO_COLOR !== undefined || !process.stdout.isTTY,
     yes: flags.yes || false,
     dryRun: flags.dryRun || false,
     nonInteractive: flags.nonInteractive || false,
     async: flags.async || false,
-    needsRegionDetection,
   };
 }

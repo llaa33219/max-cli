@@ -1,7 +1,6 @@
 import type { Command } from './command';
 import { CLIError } from './errors/base';
 import { ExitCode } from './errors/codes';
-import { DOCS_HOSTS, type Region } from './config/schema';
 
 import authLogin from './commands/auth/login';
 import authStatus from './commands/auth/status';
@@ -80,7 +79,6 @@ class CommandRegistry {
       return { command: node.command, extra: commandPath.slice(matched.length) };
     }
 
-    // Single child: auto-forward (e.g. `mmx quota` → `mmx quota show`)
     if (matched.length > 0 && node.children.size === 1) {
       const [, child] = node.children.entries().next().value as [string, CommandNode];
       if (child.command) {
@@ -88,7 +86,6 @@ class CommandRegistry {
       }
     }
 
-    // If we matched some path but no command, show help for that group
     if (matched.length > 0 && node.children.size > 0) {
       const subcommands = Array.from(node.children.entries())
         .map(([name, n]) => {
@@ -98,30 +95,24 @@ class CommandRegistry {
         })
         .join('\n');
       throw new CLIError(
-        `Unknown command: mmx ${commandPath.join(' ')}\n\nAvailable commands:\n${subcommands}`,
+        `Unknown command: max ${commandPath.join(' ')}\n\nAvailable commands:\n${subcommands}`,
         ExitCode.USAGE,
-        `mmx ${matched.join(' ')} --help`,
+        `max ${matched.join(' ')} --help`,
       );
     }
 
     throw new CLIError(
-      `Unknown command: mmx ${commandPath.join(' ')}`,
+      `Unknown command: max ${commandPath.join(' ')}`,
       ExitCode.USAGE,
-      'mmx --help',
+      'max --help',
     );
   }
 
-  /**
-   * Print help to the given output stream.
-   * Defaults to stdout; pass stderr (or a non-TTY stream) to keep stdout
-   * clean for piped / JSON output.
-   */
-  // Color helpers — no-ops when output is not a TTY
   private bold  = (s: string, out: NodeJS.WriteStream) => out.isTTY ? `\x1b[1m${s}\x1b[0m` : s;
   private accent = (s: string, out: NodeJS.WriteStream) => out.isTTY ? `\x1b[38;2;248;103;58m${s}\x1b[0m` : s;
   private dim   = (s: string, out: NodeJS.WriteStream) => out.isTTY ? `\x1b[2m${s}\x1b[0m` : s;
 
-  printHelp(commandPath: string[], out: NodeJS.WriteStream = process.stdout, region: Region = 'global'): void {
+  printHelp(commandPath: string[], out: NodeJS.WriteStream = process.stdout): void {
     if (commandPath.length === 0) {
       this.printRootHelp(out);
       return;
@@ -138,27 +129,25 @@ class CommandRegistry {
     }
 
     if (node.command) {
-      this.printCommandHelp(node.command, out, region);
+      this.printCommandHelp(node.command, out);
       return;
     }
 
-    // Group help (e.g. `mmx auth --help`)
     const prefix = commandPath.join(' ');
-    out.write(`\n${this.bold('Usage:', out)} mmx ${prefix} <command> [flags]\n\n`);
+    out.write(`\n${this.bold('Usage:', out)} max ${prefix} <command> [flags]\n\n`);
     out.write(`${this.bold('Commands:', out)}\n`);
     this.printChildren(node, prefix, out);
     out.write('\n');
   }
 
   private printRootHelp(out: NodeJS.WriteStream): void {
-    // MiniMax brand gradient: #F0177A (pink) → #FA7B2A (orange), one color per row
     const LOGO = [
-      '███╗   ███╗███╗   ███╗██╗  ██╗',
-      '████╗ ████║████╗ ████║╚██╗██╔╝',
-      '██╔████╔██║██╔████╔██║ ╚███╔╝ ',
-      '██║╚██╔╝██║██║╚██╔╝██║ ██╔██╗ ',
-      '██║ ╚═╝ ██║██║ ╚═╝ ██║██╔╝ ██╗',
-      '╚═╝     ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝',
+      '███╗   ███╗ █████╗ ██╗  ██╗',
+      '████╗ ████║██╔══██╗╚██╗██╔╝',
+      '██╔████╔██║███████║ ╚███╔╝ ',
+      '██║╚██╔╝██║██╔══██║ ██╔██╗ ',
+      '██║ ╚═╝ ██║██║  ██║██╔╝ ██╗',
+      '╚═╝     ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝',
     ];
     const GRADIENT: [number, number, number][] = [
       [240,  23, 122],
@@ -184,9 +173,10 @@ class CommandRegistry {
     const d = (s: string) => this.dim(s, out);
 
     out.write(`
-${b('Usage:')} mmx <resource> <command> [flags]
+${b('Usage:')} max <resource> <command> [flags]
 
 ${b('Resources:')}
+  ${a('provider')}   ${d('Provider management (list, add, remove, set-default)')}
   ${a('auth')}       ${d('Authentication (login, status, refresh, logout)')}
   ${a('text')}       ${d('Text generation (chat)')}
   ${a('speech')}     ${d('Speech synthesis (synthesize, voices)')}
@@ -197,12 +187,12 @@ ${b('Resources:')}
   ${a('vision')}     ${d('Image understanding (describe)')}
   ${a('quota')}      ${d('Usage quotas (show)')}
   ${a('config')}     ${d('CLI configuration (show, set, export-schema)')}
-  ${a('update')}     ${d('Update mmx to a newer version')}
+  ${a('update')}     ${d('Update max to a newer version')}
 
 ${b('Global Flags:')}
-  ${a('--api-key <key>')}        ${d('API key (overrides all other auth)')}
-  ${a('--region <region>')}      ${d('API region: global (default), cn')}
-  ${a('--base-url <url>')}       ${d('API base URL (overrides region)')}
+  ${a('--provider <name>')}      ${d('AI provider: minimax, openai, anthropic, etc.')}
+  ${a('--api-key <key>')}        ${d('API key (overrides provider config)')}
+  ${a('--base-url <url>')}       ${d('API base URL (overrides provider config)')}
   ${a('--output <format>')}      ${d('Output format: text, json')}
   ${a('--quiet')}                ${d('Suppress non-essential output')}
   ${a('--verbose')}              ${d('Print HTTP request/response details')}
@@ -213,13 +203,18 @@ ${b('Global Flags:')}
   ${a('--version')}              ${d('Print version and exit')}
   ${a('--help')}                 ${d('Show help')}
 
+${b('Getting Started:')}
+  ${d('max auth login --provider minimax --api-key sk-xxxxx')}
+  ${d('max chat --provider minimax --message "Hello!"')}
+  ${d('max chat --provider openai --model gpt-4o --message "Hello!"')}
+
 ${b('Getting Help:')}
   ${d('Add --help after any command to see its full list of options, defaults,')}
-  ${d('and usage examples. For example:')} mmx text chat --help
+  ${d('and usage examples. For example:')} max text chat --help
 `);
   }
 
-  private printCommandHelp(cmd: Command, out: NodeJS.WriteStream, region: Region = 'global'): void {
+  private printCommandHelp(cmd: Command, out: NodeJS.WriteStream): void {
     const b = (s: string) => this.bold(s, out);
     const a = (s: string) => this.accent(s, out);
     const d = (s: string) => this.dim(s, out);
@@ -239,11 +234,8 @@ ${b('Getting Help:')}
         out.write(`  ${d(ex)}\n`);
       }
     }
-    if (cmd.apiDocs) {
-      out.write(`\n${b('API Reference:')} ${d(DOCS_HOSTS[region] + cmd.apiDocs)}\n`);
-    }
-    out.write(`\n${d('Global flags (--api-key, --output, --quiet, etc.) are always available.')}\n`);
-    out.write(`${d("Run")} mmx --help ${d('for the full list.')}\n`);
+    out.write(`\n${d('Global flags (--provider, --api-key, --output, --quiet, etc.) are always available.')}\n`);
+    out.write(`${d("Run")} max --help ${d('for the full list.')}\n`);
   }
 
   private printChildren(node: CommandNode, prefix: string, out: NodeJS.WriteStream): void {

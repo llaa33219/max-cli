@@ -9,7 +9,7 @@ describe('video download command', () => {
   it('requires file-id', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,
@@ -39,7 +39,7 @@ describe('video download command', () => {
   it('requires out path', async () => {
     const config = {
       apiKey: 'test-key',
-      region: 'global' as const,
+      activeProvider: 'minimax',
       baseUrl: 'https://api.mmx.io',
       output: 'text' as const,
       timeout: 10,

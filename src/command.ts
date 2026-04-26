@@ -42,9 +42,9 @@ export function defineCommand(spec: CommandSpec): Command {
 
 /** Global flags shared by all commands — drives the parser's type resolution. */
 export const GLOBAL_OPTIONS: OptionDef[] = [
-  { flag: '--api-key <key>',     description: 'API key' },
-  { flag: '--region <region>',   description: 'API region: global, cn' },
-  { flag: '--base-url <url>',    description: 'API base URL' },
+  { flag: '--provider <name>',   description: 'AI provider: minimax, openai, anthropic, etc.' },
+  { flag: '--api-key <key>',     description: 'API key (overrides provider config)' },
+  { flag: '--base-url <url>',    description: 'API base URL (overrides provider config)' },
   { flag: '--output <format>',   description: 'Output format: text, json' },
   { flag: '--timeout <seconds>', description: 'Request timeout', type: 'number' },
   { flag: '--quiet',             description: 'Suppress non-essential output' },

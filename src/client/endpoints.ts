@@ -1,9 +1,11 @@
+import { minimaxProvider } from '../providers/minimax';
+
 export function chatEndpoint(baseUrl: string): string {
-  return `${baseUrl}/anthropic/v1/messages`;
+  return minimaxProvider.getEndpoint('chat', baseUrl);
 }
 
 export function speechEndpoint(baseUrl: string): string {
-  return `${baseUrl}/v1/t2a_v2`;
+  return minimaxProvider.getEndpoint('speech', baseUrl);
 }
 
 export function voicesEndpoint(baseUrl: string): string {
@@ -11,11 +13,11 @@ export function voicesEndpoint(baseUrl: string): string {
 }
 
 export function imageEndpoint(baseUrl: string): string {
-  return `${baseUrl}/v1/image_generation`;
+  return minimaxProvider.getEndpoint('image', baseUrl);
 }
 
 export function videoGenerateEndpoint(baseUrl: string): string {
-  return `${baseUrl}/v1/video_generation`;
+  return minimaxProvider.getEndpoint('video', baseUrl);
 }
 
 export function videoTaskEndpoint(baseUrl: string, taskId: string): string {
@@ -27,19 +29,18 @@ export function fileRetrieveEndpoint(baseUrl: string, fileId: string): string {
 }
 
 export function musicEndpoint(baseUrl: string): string {
-  return `${baseUrl}/v1/music_generation`;
+  return minimaxProvider.getEndpoint('music', baseUrl);
 }
 
 export function searchEndpoint(baseUrl: string): string {
-  return `${baseUrl}/v1/coding_plan/search`;
+  return minimaxProvider.getEndpoint('search', baseUrl);
 }
 
 export function vlmEndpoint(baseUrl: string): string {
-  return `${baseUrl}/v1/coding_plan/vlm`;
+  return minimaxProvider.getEndpoint('vision', baseUrl);
 }
 
 export function quotaEndpoint(baseUrl: string): string {
-  // Quota endpoint uses api subdomain
   const host = baseUrl.includes('minimaxi.com') ? 'https://api.minimaxi.com' : 'https://api.minimax.io';
   return `${host}/v1/token_plan/remains`;
 }

@@ -4,6 +4,7 @@ import { searchEndpoint } from '../../client/endpoints';
 import { formatOutput, detectOutputFormat } from '../../output/formatter';
 import { CLIError } from '../../errors/base';
 import { ExitCode } from '../../errors/codes';
+import { getProviderForCapability } from '../../providers';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 
@@ -20,8 +21,8 @@ interface SearchResponse {
 
 export default defineCommand({
   name: 'search query',
-  description: 'Search the web via MiniMax',
-  usage: 'mmx search query --q <query>',
+  description: 'Search the web',
+  usage: 'max search query --q <query>',
   options: [
     { flag: '--q <query>', description: 'Search query string' },
   ],
@@ -30,6 +31,8 @@ export default defineCommand({
     'mmx search query --q "latest news" --output json',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    getProviderForCapability(config.activeProvider, 'search');
+
     const query = (flags.q ?? flags.query ?? (flags._positional as string[]|undefined)?.[0]) as string | undefined;
 
     if (!query) {

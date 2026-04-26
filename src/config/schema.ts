@@ -1,41 +1,33 @@
-export const REGIONS = {
-  global: 'https://api.minimax.io',
-  cn: 'https://api.minimaxi.com',
-} as const;
-
-export const DOCS_HOSTS = {
-  global: 'https://platform.minimax.io',
-  cn: 'https://platform.minimaxi.com',
-} as const;
-
-export type Region = keyof typeof REGIONS;
-
-export interface ConfigFile {
+export interface ProviderConfig {
   api_key?: string;
-  region?: Region;
   base_url?: string;
-  output?: 'text' | 'json';
-  timeout?: number;
-  default_text_model?: string;
+  default_model?: string;
+  default_chat_model?: string;
+  default_image_model?: string;
   default_speech_model?: string;
   default_video_model?: string;
   default_music_model?: string;
 }
 
-const VALID_REGIONS = new Set<string>(['global', 'cn']);
+export interface ConfigFile {
+  active_provider?: string;
+  providers?: Record<string, ProviderConfig>;
+  output?: 'text' | 'json';
+  timeout?: number;
+}
+
 const VALID_OUTPUTS = new Set<string>(['text', 'json']);
 
-export function parseConfigFile(raw: unknown): ConfigFile {
+function parseProviderConfig(raw: unknown): ProviderConfig {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const obj = raw as Record<string, unknown>;
-  const out: ConfigFile = {};
+  const out: ProviderConfig = {};
 
   if (typeof obj.api_key === 'string') out.api_key = obj.api_key;
-  if (typeof obj.region === 'string' && VALID_REGIONS.has(obj.region)) out.region = obj.region as Region;
   if (typeof obj.base_url === 'string' && obj.base_url.startsWith('http')) out.base_url = obj.base_url;
-  if (typeof obj.output === 'string' && VALID_OUTPUTS.has(obj.output)) out.output = obj.output as ConfigFile['output'];
-  if (typeof obj.timeout === 'number' && obj.timeout > 0) out.timeout = obj.timeout;
-  if (typeof obj.default_text_model === 'string' && obj.default_text_model.length > 0) out.default_text_model = obj.default_text_model;
+  if (typeof obj.default_model === 'string' && obj.default_model.length > 0) out.default_model = obj.default_model;
+  if (typeof obj.default_chat_model === 'string' && obj.default_chat_model.length > 0) out.default_chat_model = obj.default_chat_model;
+  if (typeof obj.default_image_model === 'string' && obj.default_image_model.length > 0) out.default_image_model = obj.default_image_model;
   if (typeof obj.default_speech_model === 'string' && obj.default_speech_model.length > 0) out.default_speech_model = obj.default_speech_model;
   if (typeof obj.default_video_model === 'string' && obj.default_video_model.length > 0) out.default_video_model = obj.default_video_model;
   if (typeof obj.default_music_model === 'string' && obj.default_music_model.length > 0) out.default_music_model = obj.default_music_model;
@@ -43,16 +35,42 @@ export function parseConfigFile(raw: unknown): ConfigFile {
   return out;
 }
 
+export function parseConfigFile(raw: unknown): ConfigFile {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const obj = raw as Record<string, unknown>;
+  const out: ConfigFile = {};
+
+  if (typeof obj.active_provider === 'string' && obj.active_provider.length > 0) {
+    out.active_provider = obj.active_provider;
+  }
+
+  if (obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers)) {
+    out.providers = {};
+    for (const [key, value] of Object.entries(obj.providers)) {
+      if (typeof key === 'string' && key.length > 0) {
+        out.providers[key] = parseProviderConfig(value);
+      }
+    }
+  }
+
+  if (typeof obj.output === 'string' && VALID_OUTPUTS.has(obj.output)) {
+    out.output = obj.output as ConfigFile['output'];
+  }
+  if (typeof obj.timeout === 'number' && obj.timeout > 0) out.timeout = obj.timeout;
+
+  return out;
+}
+
 export interface Config {
+  activeProvider: string;
   apiKey?: string;
-  fileApiKey?: string;
-  fileRegion?: Region;
-  configPath?: string;
-  region: Region;
   baseUrl: string;
+  configPath?: string;
   output: 'text' | 'json';
   timeout: number;
-  defaultTextModel?: string;
+  defaultModel?: string;
+  defaultChatModel?: string;
+  defaultImageModel?: string;
   defaultSpeechModel?: string;
   defaultVideoModel?: string;
   defaultMusicModel?: string;
@@ -63,5 +81,4 @@ export interface Config {
   dryRun: boolean;
   nonInteractive: boolean;
   async: boolean;
-  needsRegionDetection?: boolean;
 }

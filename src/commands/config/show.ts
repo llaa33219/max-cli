@@ -9,33 +9,45 @@ import type { GlobalFlags } from '../../types/flags';
 export default defineCommand({
   name: 'config show',
   description: 'Display current configuration',
-  usage: 'mmx config show',
+  usage: 'max config show',
   examples: [
-    'mmx config show',
-    'mmx config show --output json',
+    'max config show',
+    'max config show --output json',
   ],
   async run(config: Config, _flags: GlobalFlags) {
     const file = loadConfigFile();
     const format = detectOutputFormat(config.output);
 
     const result: Record<string, unknown> = {
-      region: config.region,
+      active_provider: config.activeProvider,
       base_url: config.baseUrl,
       output: config.output,
       timeout: config.timeout,
       config_file: getConfigPath(),
     };
 
-    // Mask API key if present
-    if (file.api_key) {
-      result.api_key = maskToken(file.api_key);
+    if (config.apiKey) {
+      result.api_key = maskToken(config.apiKey);
     }
 
-    // Default models
-    if (file.default_text_model) result.default_text_model = file.default_text_model;
-    if (file.default_speech_model) result.default_speech_model = file.default_speech_model;
-    if (file.default_video_model) result.default_video_model = file.default_video_model;
-    if (file.default_music_model) result.default_music_model = file.default_music_model;
+    if (config.defaultModel) result.default_model = config.defaultModel;
+    if (config.defaultChatModel) result.default_chat_model = config.defaultChatModel;
+    if (config.defaultImageModel) result.default_image_model = config.defaultImageModel;
+    if (config.defaultSpeechModel) result.default_speech_model = config.defaultSpeechModel;
+    if (config.defaultVideoModel) result.default_video_model = config.defaultVideoModel;
+    if (config.defaultMusicModel) result.default_music_model = config.defaultMusicModel;
+
+    if (file.providers && Object.keys(file.providers).length > 0) {
+      result.providers = Object.fromEntries(
+        Object.entries(file.providers).map(([id, p]) => [
+          id,
+          {
+            ...p,
+            api_key: p.api_key ? maskToken(p.api_key) : undefined,
+          },
+        ]),
+      );
+    }
 
     console.log(formatOutput(result, format));
   },

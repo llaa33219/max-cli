@@ -2,7 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import type { Config } from '../../src/config/schema';
 
 const baseConfig: Config = {
-  region: 'global',
+  activeProvider: 'minimax',
   baseUrl: 'https://api.minimax.io',
   output: 'text',
   timeout: 300,
@@ -20,7 +20,7 @@ const baseConfig: Config = {
  * Each command implements this inline; this mirrors the logic for testing.
  */
 function resolveModel(
-  configKey: 'defaultTextModel' | 'defaultSpeechModel' | 'defaultVideoModel' | 'defaultMusicModel',
+  configKey: 'defaultChatModel' | 'defaultSpeechModel' | 'defaultVideoModel' | 'defaultMusicModel',
   fallback: string,
   config: Partial<Config>,
   flags: Record<string, unknown>,
@@ -33,17 +33,17 @@ function resolveModel(
 
 describe('model resolution (flag > config default > fallback)', () => {
   it('uses flag when provided', () => {
-    const model = resolveModel('defaultTextModel', 'MiniMax-M2.7', baseConfig, { model: 'MiniMax-M2.7-highspeed' });
+    const model = resolveModel('defaultChatModel', 'MiniMax-M2.7', baseConfig, { model: 'MiniMax-M2.7-highspeed' });
     expect(model).toBe('MiniMax-M2.7-highspeed');
   });
 
   it('falls back to config default when flag is absent', () => {
-    const model = resolveModel('defaultTextModel', 'MiniMax-M2.7', { ...baseConfig, defaultTextModel: 'MiniMax-M2.7-highspeed' }, {});
+    const model = resolveModel('defaultChatModel', 'MiniMax-M2.7', { ...baseConfig, defaultChatModel: 'MiniMax-M2.7-highspeed' }, {});
     expect(model).toBe('MiniMax-M2.7-highspeed');
   });
 
   it('falls back to hardcoded when neither flag nor config', () => {
-    const model = resolveModel('defaultTextModel', 'MiniMax-M2.7', baseConfig, {});
+    const model = resolveModel('defaultChatModel', 'MiniMax-M2.7', baseConfig, {});
     expect(model).toBe('MiniMax-M2.7');
   });
 

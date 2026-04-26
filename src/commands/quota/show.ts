@@ -3,6 +3,8 @@ import { requestJson } from '../../client/http';
 import { quotaEndpoint } from '../../client/endpoints';
 import { formatOutput, detectOutputFormat } from '../../output/formatter';
 import { renderQuotaTable } from '../../output/quota-table';
+import { CLIError } from '../../errors/base';
+import { ExitCode } from '../../errors/codes';
 import type { Config } from '../../config/schema';
 import type { GlobalFlags } from '../../types/flags';
 import type { QuotaModelRemain } from '../../types/api';
@@ -13,13 +15,20 @@ interface QuotaApiResponse {
 
 export default defineCommand({
   name: 'quota show',
-  description: 'Display Token Plan usage and remaining quotas',
-  usage: 'mmx quota show',
+  description: 'Display Token Plan usage and remaining quotas (MiniMax only)',
+  usage: 'max quota show',
   examples: [
-    'mmx quota show',
-    'mmx quota show --output json',
+    'max quota show --provider minimax',
+    'max quota show --provider minimax --output json',
   ],
   async run(config: Config, flags: GlobalFlags) {
+    if (config.activeProvider !== 'minimax') {
+      throw new CLIError(
+        `Quota is only available for MiniMax. Current provider: ${config.activeProvider}`,
+        ExitCode.USAGE,
+        'max quota show --provider minimax',
+      );
+    }
     if (config.dryRun) {
       console.log('Would fetch quota information.');
       return;
